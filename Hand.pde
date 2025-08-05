@@ -1,3 +1,5 @@
+//This class is for handling stones that are in transit
+
 class Hand
 {
   ArrayList<Stone> stonesInHand = new ArrayList<Stone>();

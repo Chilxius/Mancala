@@ -1,7 +1,16 @@
-//So, had to:
-  //make all this static
-  //pass a Mancala AND a PApplet
-  //all to get the reflection thing to work
+//These are the individual playing pieces. Stone is
+// an abstract class that defines how all stones behave.
+// Each child class has different appearance and sound,
+// which is determined by the child class's name.
+
+//The fact that these are all static and have to be passed
+// the Mancala game twice has to do with sound and getting
+// reflection to work. All items from Mancala have to be
+// accessed through 'game'.
+
+//To create a new Stone type:
+// Add a new subclass below, following the same format
+// Add four files: name1.png, name2.png, name1.mp3, name2,mp3
 
 static abstract class Stone
 {
@@ -86,7 +95,6 @@ static abstract class Stone
       destY = game.H*0.2;
     else
       destY = game.H*0.8;
-    //destY = game.H/2;
       
     beginMovement();
   }
@@ -126,6 +134,8 @@ static abstract class Stone
   }
 }
 
+// Stone Subclasses //
+
 public static class Slime extends Stone
 {
   public Slime( Mancala g, PApplet p, int index )
@@ -140,12 +150,6 @@ public static class Gem extends Stone
   {
     super(g,p,index);
   }
-  
-  //public void drawStone()
-  //{
-  //  game.tint(tintColor,200); game.image(image,xPos,yPos);
-  //  game.noTint();            game.image(overlay,xPos,yPos);
-  //}
 }
 
 public static class Note extends Stone

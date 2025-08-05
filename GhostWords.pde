@@ -1,3 +1,7 @@
+//These are the words that pop up and quickly
+// fade away. Used for stealing and getting
+// a free turn.
+
 class GhostWords
 {
   String string = "";

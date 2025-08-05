@@ -1,3 +1,6 @@
+//Draws the text describing data: whose turn
+// is it, how many stones are in each pit, etc.
+
 class HUD
 {
   int pitScores[] = new int[14];

@@ -1,34 +1,49 @@
 //Mancala
 
+/*
+  This program was partially designed to practice
+   the Strategy design pattern. The Button objects
+   each contain a Stone object which is used to
+   define behavior - the Button does not need to
+   know which kind of Stone it has, it simply tells
+   the Stone subclass to draw itself, which each
+   subclass does differently. (POLYMORPHISM)
+*/
+
+//I don't fully understand this one, but it allows
+// for constructors to be chosen dynamically
 import java.lang.reflect.Constructor;
+//For shuffling the stone list
 import java.util.Collections;
+//For using sound files
 import processing.sound.*;
 
 //Variables for changing display based on screen size
 float W, H;
-int stoneSize = 30;
+int stoneSize;
 
-//Position Data
+//Position/Drawing Data
 float pitWidth, pitHeight;
 float storeWidth, storeHeight;
+PImage tablePic;
 //For pits and stores, starting from lower left pit
 float pitX[] = new float[14];
 float pitY[] = new float[14];
+//* In retrospect, I should have made a Pit class *//
 
 //Game Data
 GameState gameState = GameState.CHOOSING;
-int playerTurn = 0;
+int playerTurn = 0; // 0 or 1
 boolean extraTurn = false;
 boolean steal = false;
 int winner = -1;
-PImage tablePic;
 
 //Button Data
 ArrayList<Button> buttons = new ArrayList<Button>();
 
 //Stone data
 ArrayList<Stone> stones = new ArrayList<Stone>();
-float stoneSpeed = 3;
+float stoneSpeed = 3; //This can't go too high or stones will miss their target
 
 //Hand Data
 Hand hand = new Hand();
@@ -39,15 +54,17 @@ HUD hud = new HUD();
 void setup()
 {
   fullScreen();
-  //size(1500,800);
   W = width;
   H = height;
+  stoneSize = height/30;
   assignDrawingData();
   
   textAlign(CENTER,CENTER);
   imageMode(CENTER);
   rectMode(CENTER);
   noStroke();
+  
+  //Custom Font
   textFont( createFont("Tendang.ttf",36) );
   tablePic = loadImage("table.jpg"); tablePic.resize(int(W),0);
   
@@ -58,16 +75,18 @@ void draw()
 {
   drawBoard();
   
-  if( gameState != GameState.END )
-    runGame();
+  runGame();
   
   hud.drawHUD();
 }
 
+//This draws the table (green felt background), draws
+// the selection buttons if in CHOOSING mode, draws the
+// wood board and pits, and then draws all stones (except
+// those that belong to a button)
 void drawBoard()
 {
   //Table
-  //background(50,100,0);
   image(tablePic,W/2,H/2);
   
   if( gameState == GameState.CHOOSING )
@@ -103,50 +122,57 @@ void drawBoard()
     s.drawStone();
 }
 
+//Chooses how to behave based on the game's state
 void runGame()
-{
+{ 
   switch(gameState)
   {
+    case END: return;
+    
     case CHOOSING: //Selecting stone types
-      
+      //handled in mousePressed()
       break;
-    case WAITING:
+    
+    case WAITING: //Waiting for player input
       highlightPit( mouseOverPit() );
       break;
-    case GATHERING:
+    
+    case GATHERING: //Stones being gathered into the Hand
       for(Stone s: hand.stonesInHand) //Move every stone in hand
         if(s.moving)
           s.moveToDestination();
-      for(Stone s: hand.stonesInHand) //Continue if still moving
+      for(Stone s: hand.stonesInHand) //Continue if any stone still moving
         if(s.moving)
           return;
       hand.targetPit = hand.sourcePit;
       gameState = GameState.SOWING; //Begin sowing if done
       break;
-    case SOWING:
-      if( !hand.sowing() )
+    
+    case SOWING: //Stones being distributed into pits
+      if( !hand.sowing() )  //Sows until method returns false
       {
         if( gameState == GameState.END ) return;
+        
         checkEndOfGame();
         
-        if(steal && hud.pitScores[oppositePit(hand.targetPit)] > 0) //steal triggered and stones to steal
+        if(steal && hud.pitScores[oppositePit(hand.targetPit)] > 0) //steal triggered and stones exist to steal
         {
           gameState = GameState.GATHERING;
           hand.addStonesToHand(hand.targetPit);
           hand.addStonesToHand(oppositePit(hand.targetPit));
           break;
         }
-        else if( winner >= 0 )
+        else if( winner >= 0 ) //A player has ended the game
         {
+          playerTurn = whoHasPiecesLeft(); //To prevent stealing opponent's end-of-game pieces
           steal = true;
           gameState = GameState.GATHERING;
-          playerTurn = (++playerTurn)%2;
-          for( int i = 7*winner; i < 6+7*winner; i++ )
-            hand.addStonesToHand(oppositePit(i));
+          for( int i = 7*playerTurn; i < 6+7*playerTurn; i++ )
+            hand.addStonesToHand(i);
           break;
         }
         
-        if(!extraTurn)
+        if(!extraTurn) //Toggle active player
           playerTurn = (playerTurn+1)%2;
         else
           extraTurn = false;
@@ -157,27 +183,43 @@ void runGame()
   }
 }
 
-int oppositePit( int index )
+//Helper function to make sure the right stones are banked at end of game
+int whoHasPiecesLeft()
 {
-  switch(index)
-  {
-    case 0: return 12; case 12: return 0;
-    case 1: return 11; case 11: return 1;
-    case 2: return 10; case 10: return 2;
-    case 3: return 9;  case 9: return 3;
-    case 4: return 8;  case 8: return 4;
-    case 5: return 7;  case 7: return 5;
-
-    default: return 0;
-  }
+  for( int i = 0; i < 6; i++ )
+    if( hud.pitScores[i] > 0 )
+      return 0;
+  return 1;
 }
 
+//Determining "opposite" pit.
+int oppositePit( int index )
+{
+  return 12 - index;
+  //switch(index) //Original logic left in for instructional purpose
+  //{
+  //  case 0: return 12; case 12: return 0;
+  //  case 1: return 11; case 11: return 1;
+  //  case 2: return 10; case 10: return 2;
+  //  case 3: return 9;  case 9: return 3;
+  //  case 4: return 8;  case 8: return 4;
+  //  case 5: return 7;  case 7: return 5;
+
+  //  default: return 0;
+  //}
+}
+
+//The game is over when one side's pits are emptied
+//"winner" is a bit of a misnomer - this is the player that triggered the end
 void checkEndOfGame()
 {
   if( hud.pitScores[0]+hud.pitScores[1]+hud.pitScores[2]+hud.pitScores[ 3]+hud.pitScores[ 4]+hud.pitScores[ 5] == 0 )
     winner = 0;
   if( hud.pitScores[7]+hud.pitScores[8]+hud.pitScores[9]+hud.pitScores[10]+hud.pitScores[11]+hud.pitScores[12] == 0 )
     winner = 1;
+    
+  //Cancel ghost words (so that "Take another turn" is not flashing once the game is over
+  if( winner >= 0 ) hud.ghostWords.setGhostWords("");
 }
 
 void drawStoneTypeButtons()
@@ -186,6 +228,8 @@ void drawStoneTypeButtons()
     b.drawButton();
 }
 
+//Creates a highlight around a pit when moused over if that
+// pit belongs to the current player
 void highlightPit( int index )
 {
   if( index < 0 || index == 6 || index > 12 ) return; //out of bounds or store
@@ -216,6 +260,7 @@ void setPositionInPit( Stone s, int i )
   }
 }
 
+//Which pit the mouse is over
 int mouseOverPit()
 {
   for( int i = 0; i < 14; i++ )
@@ -234,6 +279,7 @@ int mouseOverPit()
   return -1;
 }
 
+//Determines if the indicated pit is the opponent's
 boolean wrongPlayer( int index )
 {
   if( playerTurn == 0 && index > 5 ) return true; //wrong player's side
@@ -244,10 +290,13 @@ boolean wrongPlayer( int index )
 color randomColor()
 {
   return color( random(255), random(255), random(255) );
-  //return color( random(100,200), random(100,200), random(100,200) );
 }
 
-//Chat GPT taught me some fun tricks for this one
+//Chat GPT taught me some fun weird tricks for this one
+//Reflection is a technique for allowing the program to dynamically
+// create objects, invoke methods, or access fields at runtime. In this
+// program, the Stone subclass's class name is determined and used to
+// choose the correct constructor.
 //Try/Catch required to use reflection
 void createStones(Class<? extends Stone> type) 
 {
@@ -291,6 +340,7 @@ void createButtons()
   buttons.add( new Button( W*4/5, H*2/3, new Dragon(this,this,-1) ) );
 }
 
+//I'm not happy with this system, but it works
 void assignDrawingData()
 {
   pitWidth = W/10;
@@ -332,12 +382,15 @@ void assignDrawingData()
   pitY[13]=H/2;
 }
 
+//For tracking what state the game is currently in
 public enum GameState
 {
   CHOOSING,
   WAITING, GATHERING, SOWING, END
 }
 
+//The players can only give input when choosing pieces
+// or making moves.
 void mousePressed()
 {
   switch( gameState )

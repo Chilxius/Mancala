@@ -1,3 +1,6 @@
+//This class is for the Buttons used for
+// choosing the types of stones for the game.
+
 class Button
 {
   float xPos, yPos;
@@ -25,7 +28,7 @@ class Button
   
   private void attachStone( Stone s )
   {
-    s.pitIndex = -1;
+    s.pitIndex = -1; //Stone does not exist in any of the pits
     s.xPos = xPos;
     s.yPos = yPos;
   }
